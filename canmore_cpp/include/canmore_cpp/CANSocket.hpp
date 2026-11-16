@@ -1,9 +1,8 @@
 #pragma once
 
 #include "PollFD.hpp"
+#include "canmore_cpp/can_compat.h"
 #include "canmore_cpp/span_compat.hpp"
-
-#include <linux/can.h>
 
 namespace Canmore {
 

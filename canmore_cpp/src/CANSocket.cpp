@@ -2,13 +2,16 @@
 
 #include "canmore/msg_encoding.h"
 
-#include <linux/can.h>
-#include <linux/can/raw.h>
 #include <net/if.h>
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+#ifdef __linux__
+#include <linux/can.h>
+#include <linux/can/raw.h>
+#endif
 
 using namespace Canmore;
 
@@ -22,6 +25,8 @@ static_assert(CANMORE_MAX_FRAME_SIZE == CAN_MAX_DLEN, "CANmore and Linux definit
 // If we are making forward progress, although we'd block under a heavy load, this still shouldn't hit and instead
 // rate limit the caller to stay within the max speed of the bus.
 #define MAX_BLOCKING_TIME_MS 50
+
+#ifdef __linux__
 
 CANSocket::CANSocket(int ifIndex, bool forceNoCanFd): ifIndex(ifIndex), socketFd(-1), useCanFd(false) {
     // Open socket
@@ -235,3 +240,43 @@ void CANSocket::handleEvent(const pollfd &fd) {
         throw std::runtime_error("CAN socket unexpectedly closed");
     }
 }
+
+#else
+
+// No socketcan here, so opening a CAN socket just fails
+CANSocket::CANSocket(int ifIndex, bool forceNoCanFd): ifIndex(ifIndex), socketFd(-1), useCanFd(false) {
+    (void) forceNoCanFd;
+    throw std::runtime_error("CAN sockets are only supported on Linux");
+}
+
+CANSocket::~CANSocket() {}
+
+void CANSocket::setRxFilters(const std::span<can_filter> &rxFilters) {
+    (void) rxFilters;
+    throw std::runtime_error("CAN sockets are only supported on Linux");
+}
+
+void CANSocket::populateFds(std::vector<std::weak_ptr<PollFDDescriptor>> &descriptors) {
+    descriptors.push_back(socketPollDescriptor);
+}
+
+bool CANSocket::transmitFrameNoexcept(canid_t can_id, const uint8_t *data, size_t len) noexcept {
+    (void) can_id;
+    (void) data;
+    (void) len;
+    return false;
+}
+
+void CANSocket::transmitFrame(canid_t can_id, const std::span<const uint8_t> &data) {
+    (void) can_id;
+    (void) data;
+    throw std::runtime_error("CAN sockets are only supported on Linux");
+}
+
+void CANSocket::clearRxBuffer() {}
+
+void CANSocket::handleEvent(const pollfd &fd) {
+    (void) fd;
+}
+
+#endif
