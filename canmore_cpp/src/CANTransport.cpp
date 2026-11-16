@@ -49,6 +49,22 @@ CANTransport::~CANTransport() {
     }
 }
 
+std::string CANTransport::describe() const {
+    if (bus)
+        return bus->describe();
+    return "SocketCAN " + interface + (useCanFd ? " (CAN FD)" : "");
+}
+
+std::string CANTransport::getRateSpec() const {
+    if (bus)
+        return (bus->getRate().known() ? "@" + bus->getRate().str() : "");
+    return (useCanFd ? "@1M/5M" : "");
+}
+
+int CANTransport::getPollFd() const {
+    return (bus ? subscriber->eventFd : socketFd);
+}
+
 void CANTransport::populateFds(std::vector<std::weak_ptr<PollFDDescriptor>> &descriptors) {
     descriptors.push_back(pollDescriptor);
 }
@@ -87,6 +103,18 @@ bool CANTransport::transmitFrameNoexcept(canid_t can_id, const uint8_t *data, si
     }
 
     CANFrame frame = makeFrame(can_id, data, len);
+    if (bus)
+        return bus->transmit(frame, subscriber.get());
+    else
+        return transmitSocketCAN(frame);
+}
+
+bool CANTransport::transmitFrameNoexcept(const CANFrame &frame) noexcept {
+    if (frame.fd && !useCanFd)
+        return false;
+    if (frame.len > (frame.fd ? CANFD_MAX_DLEN : CAN_MAX_DLEN))
+        return false;
+
     if (bus)
         return bus->transmit(frame, subscriber.get());
     else

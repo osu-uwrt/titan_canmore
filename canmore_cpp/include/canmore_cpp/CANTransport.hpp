@@ -94,6 +94,28 @@ public:
      */
     size_t getMaxFrameSize() const { return (useCanFd ? CANFD_MAX_DLEN : CAN_MAX_DLEN); }
 
+    /**
+     * @brief The fd that becomes readable when a frame arrives, for callers polling it in their own loop instead of a
+     * PollGroup. Call handlePollFd when it's readable
+     */
+    int getPollFd() const;
+
+    /**
+     * @brief Describes the bus for the user, e.g. "gs_usb 0040002C (1M/5M)"
+     */
+    std::string describe() const;
+
+    /**
+     * @brief The bus's rate as a spec suffix ("@1M/5M", "@250k"). SocketCAN rates aren't known here, so those report
+     * "@1M/5M" for a CAN FD interface (the rate only matters to cannelloni, where it means CAN FD) and "" otherwise
+     */
+    std::string getRateSpec() const;
+
+    /**
+     * @brief Handles one readable event on getPollFd (one frame), for callers polling it in their own loop
+     */
+    void handlePollFd() { handleEvent({ .fd = getPollFd(), .events = POLLIN, .revents = POLLIN }); }
+
 protected:
     /**
      * @brief Transmits the requested frame to the CAN ID
@@ -114,6 +136,16 @@ protected:
      * @return false The frame failed to transmit
      */
     bool transmitFrameNoexcept(canid_t can_id, const uint8_t *data, size_t len) noexcept;
+
+    /**
+     * @brief Transmits a frame as given, keeping its classic/CAN FD type and flags (for bridges and tools). CAN FD
+     * frames need a CAN FD bus
+     *
+     * @param frame The frame to transmit
+     * @return true The frame was successfully transmitted
+     * @return false The frame failed to transmit, or is CAN FD on a classic bus
+     */
+    bool transmitFrameNoexcept(const CANFrame &frame) noexcept;
 
     /**
      * @brief Clears the transport of all pending frames
