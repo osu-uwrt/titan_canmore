@@ -2,8 +2,8 @@
 
 using namespace Canmore;
 
-MsgClient::MsgClient(int ifIndex, uint8_t clientId, ClientMsgHandler &handler):
-    CANSocket(ifIndex), clientId(clientId), handler(handler) {
+MsgClient::MsgClient(const std::string &interface, uint8_t clientId, ClientMsgHandler &handler):
+    CANTransport(interface), clientId(clientId), handler(handler) {
     // Check if the socket initialized in CAN FD mode - configure the encoder/decoder with this
     bool useFd = usingCanFd();
 
@@ -49,7 +49,10 @@ void MsgClient::transmitMessage(uint8_t subtype, std::span<const uint8_t> data) 
     } while ((!canmore_msg_encode_done(&encoder)));
 }
 
-void MsgClient::handleFrame(canid_t canId, const std::span<const uint8_t> &data) {
+void MsgClient::handleFrame(const CANFrame &frame) {
+    canid_t canId = frame.id;
+    auto data = frame.payload();
+
     bool isExtended = !!(canId & CAN_EFF_FLAG);
     uint32_t canIdMasked = canId & (isExtended ? CAN_EFF_MASK : CAN_SFF_MASK);
 

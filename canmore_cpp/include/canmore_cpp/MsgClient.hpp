@@ -1,6 +1,6 @@
 #pragma once
 
-#include "canmore_cpp/CANSocket.hpp"
+#include "canmore_cpp/CANTransport.hpp"
 #include "canmore_cpp/span_compat.hpp"
 
 #include "canmore/msg_encoding.h"
@@ -20,16 +20,16 @@ public:
  * a simple function to transmit new messages, and users can inherit the MsgHandler class to receive messages
  * or report decode errors.
  */
-class MsgClient : public CANSocket {
+class MsgClient : public CANTransport {
 public:
     /**
      * @brief Creates a new CANmore Message Client
      *
-     * @param ifIndex The CAN interface index for the client to bind to
+     * @param interface The CAN bus for the client to bind to (see CANTransport for the spec)
      * @param clientId The client ID for this client on the CAN bus
      * @param handler Class to handle incoming messages or report errors
      */
-    MsgClient(int ifIndex, uint8_t clientId, ClientMsgHandler &handler);
+    MsgClient(const std::string &interface, uint8_t clientId, ClientMsgHandler &handler);
 
     /**
      * @brief Transmits a new canmore message
@@ -43,9 +43,9 @@ public:
 
 protected:
     /*
-     * Overrides for CANSocket
+     * Overrides for CANTransport
      */
-    void handleFrame(canid_t can_id, const std::span<const uint8_t> &data) override;
+    void handleFrame(const CANFrame &frame) override;
 
 private:
     static void decoderErrorCallback(void *arg, unsigned int errorCode) {

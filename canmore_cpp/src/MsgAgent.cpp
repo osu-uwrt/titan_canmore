@@ -2,8 +2,8 @@
 
 using namespace Canmore;
 
-MsgAgent::MsgAgent(int ifIndex, AgentMsgHandler &handler, std::span<const uint8_t> clientIdSelect):
-    CANSocket(ifIndex), handler(handler) {
+MsgAgent::MsgAgent(const std::string &interface, AgentMsgHandler &handler, std::span<const uint8_t> clientIdSelect):
+    CANTransport(interface), handler(handler) {
     // Setup Receive Filter
     // Need to match both standard CAN frames and extended CAN message frames from all clients and agents
     // We're subscribed to agent messages as well since we should be the only agent on the network
@@ -76,7 +76,10 @@ void MsgAgent::transmitMessage(uint8_t clientId, uint8_t subtype, std::span<cons
     } while (!canmore_msg_encode_done(&encoder));
 }
 
-void MsgAgent::handleFrame(canid_t can_id, const std::span<const uint8_t> &data) {
+void MsgAgent::handleFrame(const CANFrame &frame) {
+    canid_t can_id = frame.id;
+    auto data = frame.payload();
+
     if (can_id == 0x7FF)
         abort();
 

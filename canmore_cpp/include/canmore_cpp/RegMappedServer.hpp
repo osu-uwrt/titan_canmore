@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CANSocket.hpp"
+#include "CANTransport.hpp"
 #include "canmore_cpp/span_compat.hpp"
 
 #include "canmore/protocol.h"
@@ -243,10 +243,10 @@ private:
 // Register Mapped Server CAN Implementation
 // ========================================
 
-class RegMappedCANServer : public CANSocket, public Canmore::RegMappedServer {
+class RegMappedCANServer : public CANTransport, public Canmore::RegMappedServer {
 public:
-    RegMappedCANServer(int ifIndex, uint8_t clientId, uint8_t channel, uint8_t interfaceMode):
-        CANSocket(ifIndex), RegMappedServer(interfaceMode, usingCanFd() ? CANFD_MAX_DLEN : 0), clientId(clientId),
+    RegMappedCANServer(const std::string &interface, uint8_t clientId, uint8_t channel, uint8_t interfaceMode):
+        CANTransport(interface), RegMappedServer(interfaceMode, usingCanFd() ? CANFD_MAX_DLEN : 0), clientId(clientId),
         channel(channel) {
         // Configure agent to receive agent to client communication on the control interface channel
         struct can_filter rfilter[] = { { .can_id = CANMORE_CALC_UTIL_ID_A2C(clientId, channel),
@@ -259,7 +259,10 @@ public:
     const uint8_t channel;
 
 protected:
-    void handleFrame(canid_t can_id, const std::span<const uint8_t> &data) override {
+    void handleFrame(const CANFrame &frame) override {
+        canid_t can_id = frame.id;
+        auto data = frame.payload();
+
         if (can_id != CANMORE_CALC_UTIL_ID_A2C(clientId, channel)) {
             throw std::logic_error("Received a packet with invalid CAN ID - Somehow the filters broke?");
         }
