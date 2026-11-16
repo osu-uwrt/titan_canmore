@@ -33,7 +33,12 @@ http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/n4820.pdf
 // Various feature test macros
 
 #ifndef TCB_SPAN_NAMESPACE_NAME
+#ifdef _LIBCPP_VERSION
+// libc++ (macOS) already declares span in its inline namespace (a friend of __wrap_iter), so it has to live there
+#define TCB_SPAN_NAMESPACE_NAME std::_LIBCPP_ABI_NAMESPACE
+#else
 #define TCB_SPAN_NAMESPACE_NAME std
+#endif
 #endif
 
 #if __cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
@@ -266,7 +271,7 @@ public:
     // Instead, I just pulled the gnu stdc++ iterator definition. However, this isn't portable
     // If you're trying to compile this code on a mac or windows, and manager to get through the other
     // problems with using linux syscalls, then you should make this platform agnostic
-#if __GNUC__
+#ifdef __GLIBCXX__
     using iterator = __gnu_cxx::__normal_iterator<pointer, span>;
 #else
     using iterator = pointer;
