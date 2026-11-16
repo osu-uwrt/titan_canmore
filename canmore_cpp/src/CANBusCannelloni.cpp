@@ -140,7 +140,10 @@ public:
         close(sockFd);
     }
 
-    std::string describe() const override { return "cannelloni " + target + " (" + rate.str() + ")"; }
+    std::string describe() const override {
+        // No rate here just means classic CAN, cannelloni has no bitrate of its own
+        return "cannelloni " + target + " (" + (rate.known() ? rate.str() : "classic") + ")";
+    }
 
 protected:
     bool send(const CANFrame &frame) noexcept override {
