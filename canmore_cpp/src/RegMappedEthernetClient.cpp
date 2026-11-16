@@ -1,5 +1,7 @@
 #include "canmore_cpp/RegMappedClient.hpp"
 
+#include "canmore_cpp/FdCompat.hpp"
+
 #include "canmore/ethernet_defs.h"
 #include "canmore/protocol.h"
 #include "canmore/reg_mapped/client.h"
@@ -22,7 +24,7 @@ RegMappedEthernetClient::RegMappedEthernetClient(struct in_addr ipAddr, uint16_t
     destaddr.sin_port = htons(port);
 
     // Open socket
-    if ((socketFd = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0)) < 0) {
+    if ((socketFd = FdCompat::openSocket(AF_INET, SOCK_DGRAM, 0, true)) < 0) {
         throw std::system_error(errno, std::generic_category(), "socket");
     }
 
