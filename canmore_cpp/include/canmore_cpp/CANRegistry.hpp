@@ -7,9 +7,9 @@
 namespace Canmore {
 
 /**
- * @brief The buses brought up with `canmore-can up`, so other processes can find them by name.
+ * @brief The buses brought up with `canmore_can up`, so other processes can find them by name.
  *
- * Each one is a file in a per-user directory ($XDG_RUNTIME_DIR, $TMPDIR or /tmp, then canmore-can-<uid>) holding the
+ * Each one is a file in a per-user directory ($XDG_RUNTIME_DIR, $TMPDIR or /tmp, then canmore_can-<uid>) holding the
  * cannelloni spec of the hub serving it, the pid serving it and a description. Entries whose pid has exited are
  * ignored and cleaned up.
  */

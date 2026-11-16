@@ -42,8 +42,8 @@ struct CANDeviceInfo {
  * @brief Lists the CAN buses the tools should discover devices on.
  *
  * This is every SocketCAN interface named can<N> (and vcan<N> if requested, Linux only), every bus brought up with
- * `canmore-can up`, and any specs in the CANMORE_CAN environment variable (comma separated). Raw USB adapters aren't
- * listed, as only one process can own one; bring them up with `canmore-can up` or name them in CANMORE_CAN.
+ * `canmore_can up`, and any specs in the CANMORE_CAN environment variable (comma separated). Raw USB adapters aren't
+ * listed, as only one process can own one; bring them up with `canmore_can up` or name them in CANMORE_CAN.
  *
  * @param includeVirtual Also list vcan<N> interfaces
  * @return std::vector<CANDeviceInfo> The buses found
@@ -61,7 +61,7 @@ struct CANBusSubscriber;
  *   - `gsusb[:<serial>][#<channel>][@<rate>]`: a gs_usb/candleLight adapter over libusb
  *   - `slcan:<serial port>[@<rate>]`: an slcan adapter (CANable slcan firmware)
  *   - `cannelloni:<host>:<port>[@<rate>]`: a cannelloni UDP peer, such as firmware_simulator's hub
- *   - a name registered by `canmore-can up` (e.g. `gsusb0`), which is a cannelloni hub on localhost
+ *   - a name registered by `canmore_can up` (e.g. `gsusb0`), which is a cannelloni hub on localhost
  *
  * Rates are `@<nominal>` for classic CAN or `@<nominal>/<data>` for CAN FD, with k/M suffixes allowed (`@1M/5M`,
  * `@250k`). A gs_usb or slcan spec without a rate listens to the bus to find it (see CANBus). A cannelloni spec has no

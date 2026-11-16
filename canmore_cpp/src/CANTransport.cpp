@@ -350,8 +350,8 @@ bool CANTransport::transmitSocketCAN(const CANFrame &frame) noexcept {
 void CANTransport::openSocketCAN(const std::string &ifName, bool forceNoCanFd) {
     (void) forceNoCanFd;
     throw std::runtime_error("No CAN bus named '" + ifName +
-                             "'. SocketCAN is Linux only; bring an adapter up with `canmore-can up` (see "
-                             "`canmore-can list`) or give a gsusb:, slcan: or cannelloni: spec");
+                             "'. SocketCAN is Linux only; bring an adapter up with `canmore_can up` (see "
+                             "`canmore_can list`) or give a gsusb:, slcan: or cannelloni: spec");
 }
 
 bool CANTransport::transmitSocketCAN(const CANFrame &frame) noexcept {

@@ -45,7 +45,7 @@ struct CANSpec {
     // The spec back as a string (without +fd), used to share one bus per device
     std::string str() const;
 
-    // Parses a spec, resolving names registered by canmore-can up
+    // Parses a spec, resolving names registered by canmore_can up
     static CANSpec parse(const std::string &spec);
 };
 

@@ -92,7 +92,7 @@ CANSpec CANSpec::parse(const std::string &fullSpec) {
     if (specStr.empty())
         throw std::invalid_argument("Empty CAN spec");
 
-    // Names from canmore-can up are cannelloni hubs on localhost
+    // Names from canmore_can up are cannelloni hubs on localhost
     CANRegistry::Entry entry;
     if (specStr.find_first_of(":@#") == std::string::npos && CANRegistry::lookup(specStr, entry)) {
         CANSpec spec = parse(entry.spec);
@@ -344,7 +344,7 @@ static std::string registryDir() {
     std::string dir = std::string(base);
     if (dir.back() != '/')
         dir += '/';
-    return dir + "canmore-can-" + std::to_string(getuid());
+    return dir + "canmore_can-" + std::to_string(getuid());
 }
 
 static bool pidAlive(pid_t pid) {
