@@ -40,8 +40,9 @@ struct CANSpec {
     std::string target;   // interface name, adapter serial, serial port path or host:port
     int channel = 0;      // gs_usb channel
     CANBitrate rate;
+    bool fdTx = false;  // +fd: transmit CAN FD frames on a CAN FD bus (per transport, not part of the bus)
 
-    // The spec back as a string, used to share one bus per device
+    // The spec back as a string (without +fd), used to share one bus per device
     std::string str() const;
 
     // Parses a spec, resolving names registered by canmore-can up

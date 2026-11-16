@@ -67,6 +67,10 @@ struct CANBusSubscriber;
  * `@250k`). A gs_usb or slcan spec without a rate listens to the bus to find it (see CANBus). A cannelloni spec has no
  * bitrate, so its rate only says if the bus is CAN FD.
  *
+ * On a CAN FD bus the adapter runs CAN FD (so the bus's CAN FD traffic is fine), but transports send classic frames
+ * unless the spec ends in `+fd` (`gsusb0+fd`), since titan_firmware's boards only take classic CANmore frames.
+ * SocketCAN keeps sending CAN FD on an interface with a CAN FD MTU, as before.
+ *
  * Every CANTransport opened on the same non-SocketCAN spec in a process shares one connection to the device, with
  * the filtering and loopback between them done here the way the kernel does it for SocketCAN.
  *

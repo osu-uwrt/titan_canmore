@@ -32,7 +32,7 @@ CANTransport::CANTransport(const std::string &spec, bool forceNoCanFd): interfac
     }
 
     bus = CANBus::open(parsed);
-    useCanFd = bus->getRate().fd() && !forceNoCanFd;
+    useCanFd = bus->getRate().fd() && parsed.fdTx && !forceNoCanFd;
 
     subscriber = std::make_shared<CANBusSubscriber>();
     bus->subscribe(subscriber);
@@ -110,7 +110,9 @@ bool CANTransport::transmitFrameNoexcept(canid_t can_id, const uint8_t *data, si
 }
 
 bool CANTransport::transmitFrameNoexcept(const CANFrame &frame) noexcept {
-    if (frame.fd && !useCanFd)
+    // Frames forwarded as they came (hubs, bridges) can be CAN FD on any CAN FD bus
+    bool fdBus = (bus ? bus->getRate().fd() : useCanFd);
+    if (frame.fd && !fdBus)
         return false;
     if (frame.len > (frame.fd ? CANFD_MAX_DLEN : CAN_MAX_DLEN))
         return false;

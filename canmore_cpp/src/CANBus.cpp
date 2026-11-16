@@ -79,17 +79,29 @@ std::string CANSpec::str() const {
     return spec;
 }
 
-CANSpec CANSpec::parse(const std::string &specStr) {
+CANSpec CANSpec::parse(const std::string &fullSpec) {
+    // +fd asks for CAN FD frames. Without it, CAN FD buses still get classic frames, since titan_firmware's boards
+    // only take classic CANmore frames (8 byte msg fifo, bootloader without multiword)
+    std::string specStr = fullSpec;
+    bool fdTx = false;
+    if (specStr.size() > 3 && specStr.compare(specStr.size() - 3, 3, "+fd") == 0) {
+        fdTx = true;
+        specStr = specStr.substr(0, specStr.size() - 3);
+    }
+
     if (specStr.empty())
         throw std::invalid_argument("Empty CAN spec");
 
     // Names from canmore-can up are cannelloni hubs on localhost
     CANRegistry::Entry entry;
     if (specStr.find_first_of(":@#") == std::string::npos && CANRegistry::lookup(specStr, entry)) {
-        return parse(entry.spec);
+        CANSpec spec = parse(entry.spec);
+        spec.fdTx = fdTx;
+        return spec;
     }
 
     CANSpec spec;
+    spec.fdTx = fdTx;
     std::string rest = specStr;
 
     size_t at = rest.rfind('@');
