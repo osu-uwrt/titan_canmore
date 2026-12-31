@@ -11,7 +11,9 @@ namespace Canmore {
  *
  * Each one is a file in a per-user directory ($XDG_RUNTIME_DIR, $TMPDIR or /tmp, then canmore_can-<uid>) holding the
  * cannelloni spec of the hub serving it, the pid serving it and a description. Entries whose pid has exited are
- * ignored and cleaned up.
+ * ignored and cleaned up. The directory is ignored unless this user owns it and nobody else can write to it.
+ *
+ * Real network interfaces come first: an entry named like one is never used to open a bus, and can't be added.
  */
 namespace CANRegistry {
 

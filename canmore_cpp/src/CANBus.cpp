@@ -79,6 +79,16 @@ std::string CANSpec::str() const {
     return spec;
 }
 
+// If the system has a network interface with this name, which a registry entry must never stand in for
+static bool isRealInterface(const std::string &name) {
+#ifdef __linux__
+    return if_nametoindex(name.c_str()) != 0;
+#else
+    (void) name;
+    return false;
+#endif
+}
+
 CANSpec CANSpec::parse(const std::string &fullSpec) {
     // +fd asks for CAN FD frames. Without it, CAN FD buses still get classic frames, since titan_firmware's boards
     // only take classic CANmore frames (8 byte msg fifo, bootloader without multiword)
@@ -92,9 +102,10 @@ CANSpec CANSpec::parse(const std::string &fullSpec) {
     if (specStr.empty())
         throw std::invalid_argument("Empty CAN spec");
 
-    // Names from canmore_can up are cannelloni hubs on localhost
+    // Names from canmore_can up are cannelloni hubs on localhost. Real interfaces win, so a stale entry can't take can0
     CANRegistry::Entry entry;
-    if (specStr.find_first_of(":@#") == std::string::npos && CANRegistry::lookup(specStr, entry)) {
+    if (specStr.find_first_of(":@#") == std::string::npos && !isRealInterface(specStr) &&
+        CANRegistry::lookup(specStr, entry)) {
         CANSpec spec = parse(entry.spec);
         spec.fdTx = fdTx;
         return spec;
@@ -347,11 +358,22 @@ static std::string registryDir() {
     return dir + "canmore_can-" + std::to_string(getuid());
 }
 
+// The registry can be in /tmp, where another user could make our directory first and fill it with their own entries
+static bool registryTrusted() {
+    struct stat st;
+    if (lstat(registryDir().c_str(), &st) < 0)
+        return false;
+    return S_ISDIR(st.st_mode) && st.st_uid == getuid() && (st.st_mode & (S_IWGRP | S_IWOTH)) == 0;
+}
+
 static bool pidAlive(pid_t pid) {
     return pid > 0 && (kill(pid, 0) == 0 || errno == EPERM);
 }
 
 static bool readEntry(const std::string &name, CANRegistry::Entry &entry) {
+    if (!registryTrusted())
+        return false;
+
     std::ifstream file(registryDir() + "/" + name);
     if (!file)
         return false;
@@ -378,6 +400,9 @@ static bool readEntry(const std::string &name, CANRegistry::Entry &entry) {
 
 std::vector<CANRegistry::Entry> CANRegistry::list() {
     std::vector<Entry> entries;
+    if (!registryTrusted())
+        return entries;
+
     DIR *dir = opendir(registryDir().c_str());
     if (!dir)
         return entries;
@@ -412,6 +437,9 @@ std::string CANRegistry::freeName(const std::string &prefix) {
 }
 
 void CANRegistry::add(const Entry &entry) {
+    if (isRealInterface(entry.name))
+        throw std::runtime_error(entry.name + " is already a network interface, pick another name");
+
     Entry existing;
     if (lookup(entry.name, existing))
         throw std::runtime_error(entry.name + " is already up (pid " + std::to_string(existing.pid) + ")");
@@ -419,6 +447,8 @@ void CANRegistry::add(const Entry &entry) {
     std::string dir = registryDir();
     if (mkdir(dir.c_str(), 0700) < 0 && errno != EEXIST)
         throw std::system_error(errno, std::generic_category(), "mkdir " + dir);
+    if (!registryTrusted())
+        throw std::runtime_error(dir + " isn't a directory only you can write to, not using it");
 
     std::string path = dir + "/" + entry.name;
     std::ofstream file(path + ".tmp");
