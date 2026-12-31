@@ -1,6 +1,6 @@
 #pragma once
 
-#include "canmore_cpp/CANSocket.hpp"
+#include "canmore_cpp/CANTransport.hpp"
 
 #include "canmore/msg_encoding.h"
 
@@ -40,16 +40,16 @@ public:
 /**
  * @brief CANmore Message Agent class to handle communication with all CANmore clients on the network using messages.
  */
-class MsgAgent : public CANSocket {
+class MsgAgent : public CANTransport {
 public:
     /**
      * @brief Construct a new Message Agent object
      *
-     * @param ifIndex The network interface index to bind to. Must be a CAN Bus interface
+     * @param interface The CAN bus to bind to (see CANTransport for the spec)
      * @param handler The handler class all callbacks will be sent to
      * @param clientIdSelect Array of client ids to listen to. By default listens to all client ids
      */
-    MsgAgent(int ifIndex, AgentMsgHandler &handler, std::span<const uint8_t> clientIdSelect = {});
+    MsgAgent(const std::string &interface, AgentMsgHandler &handler, std::span<const uint8_t> clientIdSelect = {});
 
     /**
      * @brief Transmits a new canmore message
@@ -70,9 +70,9 @@ public:
 
 protected:
     /*
-     * Overrides for CANSocket
+     * Overrides for CANTransport
      */
-    void handleFrame(canid_t can_id, const std::span<const uint8_t> &data) override;
+    void handleFrame(const CANFrame &frame) override;
 
 private:
     typedef std::pair<MsgAgent *, uint8_t> DecodeErrorCbArg;  // Format: {Agent Instance, Client ID}

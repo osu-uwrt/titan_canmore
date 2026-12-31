@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CANSocket.hpp"
+#include "CANTransport.hpp"
 #include "Canmore.hpp"
 #include "SocketSingleton.hpp"
 #include "canmore_cpp/span_compat.hpp"
@@ -125,15 +125,15 @@ protected:
 // ========================================
 
 struct CANSocketKey {
-    int ifIndex;
+    std::string interface;
     uint8_t clientId;
     uint8_t channel;
 
-    CANSocketKey(int ifIndex, uint8_t clientId, uint8_t channel):
-        ifIndex(ifIndex), clientId(clientId), channel(channel) {}
+    CANSocketKey(const std::string &interface, uint8_t clientId, uint8_t channel):
+        interface(interface), clientId(clientId), channel(channel) {}
 
     bool operator==(const CANSocketKey &other) const {
-        return (ifIndex == other.ifIndex && channel == other.channel && clientId == other.clientId);
+        return (interface == other.interface && channel == other.channel && clientId == other.clientId);
     }
 };
 
@@ -142,21 +142,20 @@ struct CANSocketKeyHasher {
         using std::hash;
 
         // Since client_id and channel are 8-bit integers
-        // Just hash the combined 16-bit integer
-        return hash<uint64_t>()((((uint64_t) k.clientId) << 40) | (((uint64_t) k.channel) << 32) |
-                                ((uint64_t) k.ifIndex));
+        // Just mix the combined 16-bit integer into the interface's hash
+        return hash<std::string>()(k.interface) ^ hash<uint64_t>()((((uint64_t) k.clientId) << 8) | k.channel);
     }
 };
 
 class RegMappedCANClient :
-    public CANSocket,
+    public CANTransport,
     public RegMappedClient,
     public SocketSingleton<RegMappedCANClient, CANSocketKey, CANSocketKeyHasher> {
 public:
     friend class SocketSingleton<RegMappedCANClient, CANSocketKey, CANSocketKeyHasher>;
     // To prevent creating of duplicate sockets (which would break things), there will only be one socket per channel
     // per client per interface per application The factory will need to be used to check if one exists already, and if
-    // so, return it static std::shared_ptr<RegMappedCANClient> create(int ifIndex, uint8_t clientId, uint8_t channel);
+    // so, return it static std::shared_ptr<RegMappedCANClient> create(interface, clientId, channel);
     // However if all references are removed, then we can destroy it and recreate it next time its needed
 
     ~RegMappedCANClient();
@@ -170,11 +169,14 @@ public:
 private:
     // Instance handles
     // static std::unordered_map<CANSocketKey,std::weak_ptr<RegMappedCANClient>,CANSocketKeyHasher> clients;
-    RegMappedCANClient(int ifIndex, uint8_t clientId, uint8_t channel);
+    RegMappedCANClient(const std::string &interface, uint8_t clientId, uint8_t channel);
 
-    // This will hold the received id and data from the frame during the CANSocket frame callback
+    // This will hold the received id and data from the frame during the CANTransport frame callback
     std::shared_ptr<std::pair<canid_t, std::vector<uint8_t>>> frameMailbox;
-    void handleFrame(canid_t can_id, const std::span<const uint8_t> &data) {
+    void handleFrame(const CANFrame &frame) override {
+        canid_t can_id = frame.id;
+        auto data = frame.payload();
+
         if (frameMailbox) {
             // If this has data, then we somehow got handleFrame twice before the mailbox was flushed
             // This shouldn't be possible as the poll is only ran for one event loop

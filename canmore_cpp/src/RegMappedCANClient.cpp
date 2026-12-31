@@ -5,8 +5,8 @@
 
 using namespace Canmore;
 
-RegMappedCANClient::RegMappedCANClient(int ifIndex, uint8_t clientId, uint8_t channel):
-    CANSocket(ifIndex), clientId(clientId), channel(channel) {
+RegMappedCANClient::RegMappedCANClient(const std::string &interface, uint8_t clientId, uint8_t channel):
+    CANTransport(interface), clientId(clientId), channel(channel) {
     // Configure filter for specific client/channel
     struct can_filter rfilter[] = { { .can_id = CANMORE_CALC_UTIL_ID_C2A(clientId, channel),
                                       .can_mask = (CAN_EFF_FLAG | CAN_RTR_FLAG | CAN_SFF_MASK) } };

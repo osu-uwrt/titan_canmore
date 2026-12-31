@@ -12,6 +12,11 @@ if (NOT DEFINED PICO_ON_DEVICE)
         ${CMAKE_CURRENT_LIST_DIR}/src/RegMappedServer.cpp
         ${CMAKE_CURRENT_LIST_DIR}/src/RemoteTTYStream.cpp
         ${CMAKE_CURRENT_LIST_DIR}/src/CANSocket.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/src/CANTransport.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/src/CANBus.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/src/CANBusCannelloni.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/src/CANBusGsUsb.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/src/CANBusSlcan.cpp
         ${CMAKE_CURRENT_LIST_DIR}/src/MsgAgent.cpp
         ${CMAKE_CURRENT_LIST_DIR}/src/MsgClient.cpp
     )
@@ -22,6 +27,24 @@ if (NOT DEFINED PICO_ON_DEVICE)
     )
 
     target_link_libraries(canmore_cpp PUBLIC canmore)
+
+    # The shared buses run a receive thread each. The flags rather than Threads::Threads, so the ament export works
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(canmore_cpp PUBLIC ${CMAKE_THREAD_LIBS_INIT})
+
+    # gs_usb adapters need libusb. Linked by path so the exported target doesn't need pkg-config's imported target
+    find_package(PkgConfig)
+    if (PKG_CONFIG_FOUND)
+        pkg_check_modules(LIBUSB libusb-1.0)
+    endif()
+    if (LIBUSB_FOUND)
+        target_compile_definitions(canmore_cpp PRIVATE CANMORE_HAS_LIBUSB)
+        target_include_directories(canmore_cpp PRIVATE ${LIBUSB_INCLUDE_DIRS})
+        target_link_libraries(canmore_cpp PUBLIC ${LIBUSB_LINK_LIBRARIES})
+    else()
+        message(WARNING "libusb-1.0 not found, canmore_cpp won't support gs_usb adapters")
+    endif()
 
     # Export Library
     include(GNUInstallDirs)
